@@ -69,13 +69,6 @@ if not vim.g.neovide then
     load_image_preview()
 end
 
--- Local buffer
-local load_scope = LoadOnce(function ()
-    vim.pack.add({ "https://github.com/tiagovla/scope.nvim" })
-    require("scope").setup({})
-end)
-Defer(load_scope)
-
 -- Tree-sitter
 local load_treesitter = LoadOnce(function()
     vim.pack.add({ "https://github.com/romus204/tree-sitter-manager.nvim" })

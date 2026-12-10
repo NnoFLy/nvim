@@ -242,10 +242,8 @@ local load_org_mode = LoadOnce(function ()
                     item.scheduled
                     and item.scheduled:days_from_today()
 
-                    return
-                    (deadline and deadline > 0 and deadline <= days)
-                    or
-                    (scheduled and scheduled > 0 and scheduled <= days)
+                    return (deadline and deadline > 0 and deadline <= days)
+                        or (scheduled and scheduled > 0 and scheduled <= days)
                 end,
 
                 sort = {
@@ -303,3 +301,24 @@ vim.api.nvim_create_autocmd("FileType", {
 Defer(load_org_mode)
 
 vim.keymap.set("n", "<leader>oA", "<cmd>OrgSuperAgenda!<cr>", { noremap = true, silent = true, desc = "Org: open Agenda" })
+
+require("abbr").add("org", {
+    ["+t"] = "#+TITLE: ",
+    ["+C"] = "#+CAPTION: ",
+    ["+d"] = "#+DATE: ",
+    ["+n"] = "#+NAME: ",
+    ["+c"] = "#+begin_src <cr>#+end_src<up><end>",
+    ["+cb"] = "#+begin_src bash<cr><cr>#+end_src<up>",
+    ["+cp"] = "#+begin_src python<cr><cr>#+end_src<up>",
+    ["+cj"] = "#+begin_src json<cr><cr>#+end_src<up>",
+    ["+cs"] = "#+begin_src sql<cr><cr>#+end_src<up>",
+    ["+ct"] = "#+begin_src text<cr><cr>#+end_src<up>",
+    ["*t"] = "** TODO ",
+    [";t"] = "TODO ",
+    ["*i"] = "** IN-PROGRESS ",
+    [";i"] = "IN-PROGRESS ",
+    [";d"] = "DONE",
+    ["["] = "[ ] ",
+    ["-["] = "- [ ] ",
+    ["[["] = "[[]]<Left><Left>",
+})

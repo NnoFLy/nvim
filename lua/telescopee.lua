@@ -333,10 +333,6 @@ vim.keymap.set("n", "<C-p>", picker("fd"), {
     desc = "Telescope: project files",
 })
 
-vim.keymap.set("n", "<M-r>", picker("registers"), {
-    desc = "Telescope: registers",
-})
-
 vim.keymap.set("n", "<C-n>", "<cmd>tabnew<cr><cmd>Telescope file_browser path=~/SYNC/notes/<cr>", {
     desc = "Telescope: notes",
 })
@@ -345,14 +341,10 @@ vim.keymap.set("n", "<C-g>", picker("live_grep"), {
     desc = "Telescope: live grep",
 })
 
-vim.keymap.set("n", "<C-b>", picker("buffers", {
+vim.keymap.set("n", "tb", picker("buffers", {
     previewer = false,
 }), {
     desc = "Telescope: buffers",
-})
-
-vim.keymap.set("n", "<C-M-b>", "<cmd>Telescope scope buffers<cr>", {
-    desc = "Telescope: all scope buffersbuffers",
 })
 
 vim.keymap.set("n", "th", picker("help_tags"), {

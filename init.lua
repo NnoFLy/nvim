@@ -18,6 +18,13 @@ vim.o.undolevels = 10000000
 vim.o.undoreload = 10000000
 vim.o.inccommand = "split"
 vim.o.termguicolors = true
+vim.opt.iskeyword:append("-")
+
+vim.o.updatetime = 300
+vim.o.timeoutlen = 500
+vim.o.ttimeoutlen = 0
+
+local is_transparent = true
 
 if vim.env.SSH_TTY or vim.env.SSH_CONNECTION then
     local osc52 = require("vim.ui.clipboard.osc52")
@@ -53,6 +60,7 @@ vim.o.signcolumn = "yes:1"
 vim.o.number = true
 vim.o.relativenumber = true
 vim.o.statuscolumn = "%C%l%s"
+vim.o.showtabline = 0
 
 vim.o.foldmethod = "expr"
 vim.o.foldexpr = "v:lua.vim.treesitter.foldexpr()"
@@ -69,38 +77,40 @@ vim.o.fillchars = {
     foldopen = "",
     foldclose = "",
     foldsep = "",
+    eob = " ",
 }
 
-vim.o.showtabline = 1
-vim.o.tabline = "%!v:lua.MyTabLine()"
+if vim.g.neovide then
+    vim.g.neovide_scale_factor = 1.15
+    vim.g.neovide_hide_mouse_when_typing = true
+    vim.o.guifont = "Maple Mono:h14"
+    vim.g.neovide_no_idle = false
+    vim.g.neovide_fullscreen = true
+    vim.g.neovide_refresh_rate = 144
+    vim.g.neovide_window_decorations = "none"
+    vim.g.neovide_decorations = "none"
+    vim.g.neovide_confirm_quit = false
+    vim.g.neovide_cursor_animation_length = 0
+    vim.g.neovide_position_animation_length = 0
+    vim.g.neovide_scroll_animation_length = .1
+    vim.g.neovide_cursor_vfx_mode = ""
 
-function MyTabLine()
-    local tabs = {}
-    local current = vim.fn.tabpagenr()
-    local total = vim.fn.tabpagenr("$")
+    vim.o.mousescroll = "ver:4,hor:4"
 
-    for i = 1, total do
-        local wins = vim.fn.tabpagebuflist(i)
-        local bufnr = wins[1]
-        local name = vim.fn.bufname(bufnr)
-
-        if name == "" then
-            name = "[No Name]"
-        else
-            name = vim.fn.fnamemodify(name, ":t")
-        end
-
-        local label = i .. ": " .. name
-
-        if i == current then
-            table.insert(tabs, "%#TabLineSel# " .. label .. " ")
-        else
-            table.insert(tabs, "%#TabLine# " .. label .. " ")
-        end
-    end
-
-    table.insert(tabs, "%#TabLineFill#")
-    return table.concat(tabs)
+    vim.keymap.set({ "n", "v", "i" }, "<C-enter>", function()
+        is_transparent = not is_transparent
+        local precent = is_transparent and 0.73 or 1
+        vim.g.neovide_normal_opacity = precent
+        vim.g.neovide_opacity = precent
+    end, { desc = "Neovide: toggle fullscreen" })
+    vim.keymap.set({ "n", "i", "t", "v" }, "<C-=>", function()
+        vim.g.neovide_scale_factor = vim.g.neovide_scale_factor + 0.05
+        vim.notify("Scale: " .. vim.g.neovide_scale_factor)
+    end, { noremap = true, desc = "Neovide: increase scale" })
+    vim.keymap.set({ "n", "i", "t", "v" }, "<C-->", function()
+        vim.g.neovide_scale_factor = vim.g.neovide_scale_factor - 0.05
+        vim.notify("Scale: " .. vim.g.neovide_scale_factor)
+    end, { noremap = true, desc = "Neovide: decrease scale" })
 end
 
 local startup_group = vim.api.nvim_create_augroup("StartupLazyLoad", { clear = true })
@@ -203,54 +213,97 @@ vim.keymap.set("n", "<leader>O", function()
 end, vim.tbl_extend("force", opts, { desc = "Open explorer from current file" }))
 
 vim.keymap.set({ "n", "t", "i" }, "<M-t>", "<cmd>tabnew<cr>", { noremap = true, silent = true, desc = "Open term" })
-vim.keymap.set({ "n", "t", "i" }, "<M-h>", "<cmd>wincmd w<cr>", { noremap = true, silent = true })
+vim.keymap.set({ "n", "t", "i" }, "<M-o>", "<cmd>wincmd w<cr>", { noremap = true, silent = true })
+
+-- Copy/Paste
 
 vim.keymap.set("v", "<M-w>", function()
     vim.cmd([[norm! "+y]])
 end, vim.tbl_extend("force", opts, { desc = "Copy" }))
 vim.keymap.set({ "n" }, "<M-w>", "\"+y", vim.tbl_extend("force", opts, { desc = "Copy" }))
-vim.keymap.set({ "n", "v", "i", "c", "t" }, "<M-y>", function()
+vim.keymap.set({ "n", "v", "i", "c", "t" }, { "<M-y>", "<C-S-v" }, function()
     vim.api.nvim_paste(vim.fn.getreg("+"), true, -1)
 end, vim.tbl_extend("force", opts, { desc = "Paste" }))
+
+-- Terminal
+
 vim.keymap.set("n", "<C-w>t", "<cmd>tab term<cr><cmd>startinsert<cr>", { noremap = true, silent = true, desc = "Open term" })
 vim.keymap.set({ "n", "t", "v", "i" }, "<C-M-t>", "<cmd>tab term<cr><cmd>startinsert<cr>", { noremap = true, silent = true, desc = "Open term" })
 vim.keymap.set({ "n", "t", "v", "i" }, "<C-M-v>", "<cmd>vs term://$SHELL<cr><cmd>startinsert<cr>", { noremap = true, silent = true, desc = "Open term vertical" })
 vim.keymap.set({ "n", "t", "v", "i" }, "<C-M-s>", "<cmd>sp term://$SHELL<cr><cmd>startinsert<cr>", { noremap = true, silent = true, desc = "Open term horizontal" })
 
-vim.keymap.set({ "n", "t", "v", "i" }, "<C-M-a>", "<cmd>tab term pi<cr><cmd>startinsert<cr>", { noremap = true, silent = true, desc = "Open term" })
+vim.keymap.set({ "t", "i" }, { "<M-[>", "<C-M-[" }, "<C-\\><C-n>",
+    vim.tbl_extend("force", opts, { desc = "Enter normal mode" }))
+vim.keymap.set({ "t", "n" }, "<M-w>", function()
+    vim.cmd("stopinsert")
+    local ctrl_w = vim.api.nvim_replace_termcodes("<C-w>", true, false, true)
+    vim.api.nvim_feedkeys(ctrl_w, "m", true)
+end, vim.tbl_extend("force", opts, { desc = "Exit terminal mode" }))
+vim.keymap.set({ "n", "i", "t" }, "<M-r>", function()
+    local reg = vim.fn.getcharstr()
+    local text = vim.fn.getreg(reg)
+    vim.api.nvim_chan_send(vim.b.terminal_job_id, text)
+end, { desc = "Paste selected register into terminal" })
+
+-- Buffers
 
 vim.keymap.set("n", "gw", "<cmd>bp|bd #<cr>", vim.tbl_extend("force", opts, { desc = "Close current buffer" }))
 vim.keymap.set("n", "gW", "<cmd>bp|bd! #<cr>", vim.tbl_extend("force", opts, { desc = "Force close current buffer" }))
 vim.keymap.set({ "i", "v", "n", "t" }, "<C-M-c>", "<cmd>bd!<cr>", { noremap = true, silent = true, desc = "Close window and buffer" })
 
-vim.keymap.set("t", { "<M-[>", "<C-M-[>" }, "<C-\\><C-n>",
-    vim.tbl_extend("force", opts, { desc = "Enter normal mode" }))
-vim.keymap.set({ "t", "n" }, { "<C-]><C-w>", "<M-w>" }, function()
-    vim.cmd("stopinsert")
-    local ctrl_w = vim.api.nvim_replace_termcodes("<C-w>", true, false, true)
-    vim.api.nvim_feedkeys(ctrl_w, "m", true)
-end, vim.tbl_extend("force", opts, { desc = "Exit terminal mode" }))
-vim.keymap.set("t", { "<C-]><C-r>", "<M-r>" }, function()
-    return "<C-\\><C-n>\"" .. vim.fn.getcharstr() .. "pi"
-end, vim.tbl_extend("force", opts, { expr = true, desc = "Paste register in terminal" }))
+-- Camera
 
 vim.keymap.set({ "n", "v" }, "<C-e>", "4<C-e>", vim.tbl_extend("force", opts, { desc = "Scroll down 4 lines" }))
 vim.keymap.set({ "n", "v" }, "<C-y>", "4<C-y>", vim.tbl_extend("force", opts, { desc = "Scroll up 4 lines" }))
+
+-- qflist
+
 vim.keymap.set("n", "<M-p>", "<cmd>cprev<CR>zz", vim.tbl_extend("force", opts, { desc = "Previous quickfix item" }))
 vim.keymap.set("n", "<M-n>", "<cmd>cnext<CR>zz", vim.tbl_extend("force", opts, { desc = "Next quickfix item" }))
 
+-- Duplicate line[s]
+
 vim.keymap.set({ "n", "i" }, "<M-L>", "<cmd>t.<cr>",
     vim.tbl_extend("force", opts, { desc = "Duplicate current line" }))
-vim.keymap.set("x", "<M-L>", ":t'><cr>gv", vim.tbl_extend("force", opts, { desc = "Duplicate selection" }))
+vim.keymap.set("x", "<M-L>", ":t'><cr>gv",
+    vim.tbl_extend("force", opts, { desc = "Duplicate selection" }))
 
-vim.keymap.set({ "n", "t", "i" }, { "<M-i>", "<C-M-i>" }, "<cmd>tabprevious<cr>",
+-- Tabs
+
+vim.keymap.set({ "n", "t", "i" }, "<M-k>", "<cmd>tabprevious<cr>",
     vim.tbl_extend("force", opts, { desc = "Previous tab" }))
-vim.keymap.set({ "n", "t", "i" }, { "<M-o>", "<C-M-o>" }, "<cmd>tabnext<cr>",
+vim.keymap.set({ "n", "t", "i" }, "<M-j>", "<cmd>tabnext<cr>",
     vim.tbl_extend("force", opts, { desc = "Next tab" }))
-vim.keymap.set({ "n", "t", "i" }, "<M-S-o>", "<cmd>tabmove +<cr>",
-    vim.tbl_extend("force", opts, { desc = "Move tab right" }))
-vim.keymap.set({ "n", "t", "i" }, "<M-S-i>", "<cmd>tabmove -<cr>",
+vim.keymap.set({ "n", "t", "i" }, "<M-S-k>", "<cmd>tabmove -<cr>",
     vim.tbl_extend("force", opts, { desc = "Move tab left" }))
+vim.keymap.set({ "n", "t", "i" }, "<M-S-j>", "<cmd>tabmove +<cr>",
+    vim.tbl_extend("force", opts, { desc = "Move tab right" }))
+
+-- Emacs
+
+local russian_terminal_emacs = {
+    ["<C-з>"] = "\16", -- C-p
+    ["<C-т>"] = "\14", -- C-n
+    ["<C-а>"] = "\6",  -- C-f
+    ["<C-и>"] = "\2",  -- C-b
+    ["<C-ф>"] = "\1",  -- C-a
+    ["<C-у>"] = "\5",  -- C-e
+    ["<C-л>"] = "\11", -- C-k
+    ["<C-г>"] = "\21", -- C-u
+    ["<C-ц>"] = "\23", -- C-w
+    ["<C-н>"] = "\25", -- C-y
+    ["<C-ч>"] = "\24", -- C-x
+    ["<M-а>"] = "\27f", -- M-f
+    ["<M-и>"] = "\27b", -- M-b
+    ["<M-в>"] = "\27d", -- M-d
+    ["<M-н>"] = "\27y", -- M-y
+    ["<M-з>"] = "\27p", -- M-p
+    ["<M-т>"] = "\27n", -- M-n
+}
+
+for lhs, rhs in pairs(russian_terminal_emacs) do
+    vim.keymap.set("t", lhs, rhs, { noremap = true, silent = true })
+end
 
 vim.keymap.set({ "c", "i" }, "<C-a>", "<Home>", opts)
 vim.keymap.set({ "c", "i" }, "<C-e>", "<End>", opts)
@@ -273,7 +326,7 @@ vim.keymap.set("c", "<M-d>", "<C-Right><C-w>", opts)
 vim.keymap.set("i", "<M-d>", "<C-o>dw", opts)
 vim.keymap.set({ "c", "i" }, "<C-d>", "<Del>", opts)
 
-vim.keymap.set("i", { "<C-'>" }, "<Esc>f", opts)
+vim.keymap.set("i", "<C-'>", "<Esc>f", opts)
 
 vim.keymap.set("i", { "<C-/>", "" }, "<cmd>undo<cr>", opts)
 vim.keymap.set("i", "<M-/>", "<cmd>redo<cr>", opts)
@@ -319,17 +372,17 @@ vim.api.nvim_create_autocmd("BufWritePre", {
 vim.api.nvim_create_autocmd("TermOpen", {
     group = main_group,
     callback = function(args)
-        vim.opt_local.spell = false
-        vim.opt_local.number = false
-        vim.opt_local.relativenumber = false
-        vim.opt_local.signcolumn = "no"
-        vim.opt_local.foldcolumn = "0"
-        vim.opt_local.cursorline = false
-        vim.opt_local.scrollback = 100000
+        vim.wo[args.win].spell = false
+        vim.wo[args.win].number = false
+        vim.wo[args.win].relativenumber = false
+        vim.wo[args.win].signcolumn = "no"
+        vim.wo[args.win].foldcolumn = "0"
+        vim.wo[args.win].cursorline = false
+        vim.bo[args.buf].scrollback = 100000
 
         -- vim.bo[args.buf].bufhidden = "hide"
         vim.bo[args.buf].swapfile = false
-        vim.bo.filetype = "shell"
+        vim.bo[args.buf].filetype = "shell"
 
         vim.api.nvim_create_autocmd({ "BufEnter", "WinEnter" }, {
             buffer = args.buf,
@@ -420,11 +473,12 @@ end
 load_part("theme", { defer = false })
 load_part("utils", { defer = false })
 load_part("explorer", { defer = false })
-load_part("db", { defer = false })
+-- load_part("db", { defer = false })
 load_part("org-mode", { defer = false })
 load_part("telescopee", { defer = false })
 load_part("sesss", { defer = false })
 
+load_part("abbr-setup", { defer = true })
 load_part("completion", { defer = true })
 load_part("translate", { defer = true })
 load_part("lsp-config", { defer = true })
